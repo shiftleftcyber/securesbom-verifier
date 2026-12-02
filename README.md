@@ -320,6 +320,42 @@ The fixture set includes valid and invalid CycloneDX embedded signatures,
 AI-BOM embedded signatures, SPDX detached signatures, and digest signatures,
 along with public keys and expected verification outcomes.
 
+## Browser / WebAssembly
+
+The verifier also builds to WebAssembly so SBOMs can be verified entirely in a browser. It powers [SecureSBOM Verify](https://github.com/shiftleftcyber/securesbom-verify-webapp).
+
+```bash
+make build-wasm   # dist/wasm/securesbom-verifier.wasm + wasm_exec.js
+make test-wasm    # build, then smoke-test in Node against offline_verification_samples
+```
+
+Tagged releases attach `securesbom-verifier.wasm` and the matching `wasm_exec.js` (they must come from the same Go toolchain) and list both in `checksums.txt`.
+
+Loading the module defines `globalThis.securesbomVerifier`:
+
+```js
+await import('./wasm_exec.js')
+const go = new Go()
+const { instance } = await WebAssembly.instantiateStreaming(fetch('securesbom-verifier.wasm'), go.importObject)
+go.run(instance)
+
+const result = JSON.parse(
+  securesbomVerifier.verify(
+    JSON.stringify({
+      mode: 'cyclonedx-embedded', // cyclonedx-detached | aibom-embedded | spdx-detached
+      sbom: sbomText,
+      signature: detachedSignature, // detached modes only: JSF object JSON (CycloneDX) or base64 (SPDX)
+      publicKeyPem: publicKeyPem,
+    }),
+  ),
+)
+// { valid: true, code: "valid", message: "...", algorithm: "ES256" }
+```
+
+`code` is one of `valid`, `signature_invalid`, `invalid_sbom`, `missing_signature`, `invalid_key`, `invalid_request` or `error`. The WASM API supports v2 (RFC 8785) signatures only; the contract lives in package `wasmapi`.
+
+The library also exposes `VerifyCycloneDXDetachedVersioned` for CycloneDX SBOMs whose JSF signature object was delivered separately.
+
 ## Build Note
 
 This project currently relies on `GOEXPERIMENT=jsonv2`, matching the behavior
