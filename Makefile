@@ -11,7 +11,7 @@ IMAGE ?= ghcr.io/shiftleftcyber/securesbom-verifier
 GOVULNCHECK_SCAN ?= package
 GOLANGCI_LINT ?= golangci-lint
 
-.PHONY: test coverage build-cli docker-build tidy vulncheck goreleaser-dryrun goreleaser-dryrun-docker clean
+.PHONY: test coverage build-cli build-wasm test-wasm docker-build tidy vulncheck goreleaser-dryrun goreleaser-dryrun-docker clean
 
 test:
 	mkdir -p $(GOCACHE)
@@ -20,6 +20,17 @@ test:
 build-cli:
 	mkdir -p $(DIST_DIR) $(GOCACHE)
 	GOEXPERIMENT=$(GOEXPERIMENT) GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go build -o $(DIST_DIR)/$(BINARY_NAME) ./cmd/sbom-offline-verification
+
+WASM_DIR ?= $(DIST_DIR)/wasm
+WASM_VERSION ?= dev
+
+build-wasm:
+	mkdir -p $(WASM_DIR) $(GOCACHE)
+	GOOS=js GOARCH=wasm GOEXPERIMENT=$(GOEXPERIMENT) GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go build -trimpath -ldflags "-s -w -X main.version=$(WASM_VERSION)" -o $(WASM_DIR)/securesbom-verifier.wasm ./cmd/securesbom-verifier-wasm
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WASM_DIR)/wasm_exec.js
+
+test-wasm: build-wasm
+	node cmd/securesbom-verifier-wasm/smoke.mjs $(WASM_DIR) offline_verification_samples
 
 goreleaser-dryrun:
 	mkdir -p $(GOCACHE)

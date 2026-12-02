@@ -85,6 +85,15 @@ func (v *Verifier) VerifyCycloneDXEmbeddedWithKeyVersioned(
 	return result, nil
 }
 
+func (v *Verifier) VerifyCycloneDXDetachedVersioned(
+	sbom []byte,
+	signatureEnvelope []byte,
+	publicKeyPEM string,
+	version VerificationVersion,
+) (*VerificationResult, error) {
+	return v.app.VerifyCycloneDXDetachedVersioned(sbom, signatureEnvelope, publicKeyPEM, version)
+}
+
 func (v *Verifier) VerifyAIBOMEmbeddedVersioned(
 	signedSBOM []byte,
 	publicKeyPEM string,

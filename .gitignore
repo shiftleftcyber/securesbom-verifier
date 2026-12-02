@@ -36,3 +36,6 @@ dist/
 
 # cache
 .gocache/
+
+# WASM release staging
+build/

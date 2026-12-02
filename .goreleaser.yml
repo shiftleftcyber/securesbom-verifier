@@ -2,6 +2,10 @@ version: 2
 
 project_name: securesbom-verifier
 
+before:
+  hooks:
+    - sh -c 'mkdir -p build/wasm && cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" build/wasm/wasm_exec.js'
+
 builds:
   - id: sbom-offline-verification
     main: ./cmd/sbom-offline-verification
@@ -9,8 +13,24 @@ builds:
     env:
       - CGO_ENABLED=0
 
+  - id: securesbom-verifier-wasm
+    main: ./cmd/securesbom-verifier-wasm
+    binary: securesbom-verifier
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    goos:
+      - js
+    goarch:
+      - wasm
+
 archives:
   - id: cli
+    ids:
+      - sbom-offline-verification
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ if .Amd64 }}_{{ .Amd64 }}{{ end }}{{ if .Arm }}v{{ .Arm }}{{ end }}"
     formats:
       - tar.gz
@@ -19,8 +39,21 @@ archives:
         formats:
           - zip
 
+  - id: wasm
+    ids:
+      - securesbom-verifier-wasm
+    formats:
+      - binary
+    name_template: "{{ .ProjectName }}.wasm"
+
 checksum:
   name_template: checksums.txt
+  extra_files:
+    - glob: build/wasm/wasm_exec.js
+
+release:
+  extra_files:
+    - glob: build/wasm/wasm_exec.js
 
 dockers:
   - id: cli-amd64
