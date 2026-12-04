@@ -44,7 +44,8 @@ archives:
       - securesbom-verifier-wasm
     formats:
       - binary
-    name_template: "{{ .ProjectName }}.wasm"
+    # Binary archives already append the .wasm extension for js/wasm.
+    name_template: "{{ .ProjectName }}"
 
 checksum:
   name_template: checksums.txt
